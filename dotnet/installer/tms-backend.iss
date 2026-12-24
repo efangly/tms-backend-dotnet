@@ -10,7 +10,7 @@
 ; Silent install for rollout (values are used only when .env does not exist):
 ;   tms-backend-setup.exe /VERYSILENT /PORT=8080 /DBHOST=10.0.0.5 /DBPORT=3306 /DBUSER=root
 ;     /DBPASSWORD=secret /DBNAME=tms_std /LEGACYURL=... /LEGACYTOKEN=... /MQTTBROKER=...
-;     /MQTTTOPIC=... /MQTTCLIENTID=...
+;     /MQTTTOPIC=... /MQTTCLIENTID=... /MQTTPORT=1883 /MQTTUSER=... /MQTTPASSWORD=...
 
 #ifndef AppVersion
   #define AppVersion "dev"
@@ -86,6 +86,7 @@ var
   DbPage: TInputQueryWizardPage;     // DB user, DB password, DB name
   LegacyPage: TInputQueryWizardPage; // Legacy API URL, token
   MqttPage: TInputQueryWizardPage;   // MQTT broker, topic, client ID
+  MqttAuthPage: TInputQueryWizardPage; // MQTT port, username, password
 
 function EnvPath(): String;
 begin
@@ -207,10 +208,10 @@ begin
     'LEGACY_API_TOKEN=' + EnvValue(Trim(LegacyPage.Values[1])) + #13#10 +
     '' + #13#10 +
     'MQTT_BROKER=' + Trim(MqttPage.Values[0]) + #13#10 +
-    'MQTT_PORT=1883' + #13#10 +
+    'MQTT_PORT=' + Trim(MqttAuthPage.Values[0]) + #13#10 +
     'MQTT_CLIENT_ID=' + Trim(MqttPage.Values[2]) + #13#10 +
-    'MQTT_USERNAME=' + #13#10 +
-    'MQTT_PASSWORD=' + #13#10 +
+    'MQTT_USERNAME=' + EnvValue(Trim(MqttAuthPage.Values[1])) + #13#10 +
+    'MQTT_PASSWORD=' + EnvValue(MqttAuthPage.Values[2]) + #13#10 +
     'MQTT_TOPIC=' + Trim(MqttPage.Values[1]) + #13#10 +
     '' + #13#10 +
     '# ARCHIVE_DIR=./archives' + #13#10 +
@@ -309,7 +310,7 @@ begin
   LegacyPage.Values[0] := ExpandConstant('{param:LEGACYURL|}');
   LegacyPage.Values[1] := ExpandConstant('{param:LEGACYTOKEN|}');
 
-  MqttPage := CreateInputQueryPage(LegacyPage.ID, 'MQTT',
+  MqttPage := CreateInputQueryPage(LegacyPage.ID, 'MQTT (1/2)',
     'Optional - leave the broker empty to turn MQTT off (can be changed later in .env)',
     '');
   MqttPage.Add('MQTT broker (host):', False);
@@ -318,12 +319,22 @@ begin
   MqttPage.Values[0] := ExpandConstant('{param:MQTTBROKER|}');
   MqttPage.Values[1] := ExpandConstant('{param:MQTTTOPIC|tms/temperature}');
   MqttPage.Values[2] := ExpandConstant('{param:MQTTCLIENTID|}');
+
+  MqttAuthPage := CreateInputQueryPage(MqttPage.ID, 'MQTT (2/2)',
+    'Broker login - leave user and password empty if the broker needs none',
+    '');
+  MqttAuthPage.Add('MQTT port:', False);
+  MqttAuthPage.Add('MQTT username:', False);
+  MqttAuthPage.Add('MQTT password:', True);
+  MqttAuthPage.Values[0] := ExpandConstant('{param:MQTTPORT|1883}');
+  MqttAuthPage.Values[1] := ExpandConstant('{param:MQTTUSER|}');
+  MqttAuthPage.Values[2] := ExpandConstant('{param:MQTTPASSWORD|}');
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  Result := ((PageID = ServerPage.ID) or (PageID = DbPage.ID) or (PageID = LegacyPage.ID) or (PageID = MqttPage.ID))
-    and FileExists(EnvPath());
+  Result := ((PageID = ServerPage.ID) or (PageID = DbPage.ID) or (PageID = LegacyPage.ID) or (PageID = MqttPage.ID)
+    or (PageID = MqttAuthPage.ID)) and FileExists(EnvPath());
 end;
 
 function IsNumber(const S: String): Boolean;
@@ -352,6 +363,14 @@ begin
     if Trim(DbPage.Values[2]) = '' then
     begin
       SuppressibleMsgBox('DB name is required.', mbError, MB_OK, IDOK);
+      Result := False;
+    end;
+  end
+  else if CurPageID = MqttAuthPage.ID then
+  begin
+    if not IsNumber(Trim(MqttAuthPage.Values[0])) then
+    begin
+      SuppressibleMsgBox('MQTT port must be a number between 1 and 65535.', mbError, MB_OK, IDOK);
       Result := False;
     end;
   end;

@@ -105,7 +105,7 @@ Setup.exe ต้องรันแบบ admin สิ่งที่ทำ:
 tms-backend-setup-1.2.3.exe /VERYSILENT /SUPPRESSMSGBOXES /DBHOST=10.0.0.5 /DBPASSWORD=xxx /DBNAME=tms_std
 ```
 
-พารามิเตอร์: `/PORT /DBHOST /DBPORT /DBUSER /DBPASSWORD /DBNAME /LEGACYURL /LEGACYTOKEN /MQTTBROKER /MQTTTOPIC /MQTTCLIENTID`
+พารามิเตอร์: `/PORT /DBHOST /DBPORT /DBUSER /DBPASSWORD /DBNAME /LEGACYURL /LEGACYTOKEN /MQTTBROKER /MQTTTOPIC /MQTTCLIENTID /MQTTPORT /MQTTUSER /MQTTPASSWORD`
 (ใช้เฉพาะตอนยังไม่มี `.env`) — log ของ setup: `/LOG=C:\TMS\setup.log`
 
 ถอนการติดตั้ง: หยุดและลบ service + firewall rule — **`.env`, `logs\`, `archives\` ยังอยู่**
