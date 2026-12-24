@@ -523,6 +523,15 @@ public class LogStreamTests : IAsyncLifetime
 
     private ILogger Log => _f.LogStream.CreateLogger("TmsBackend.Services.PollingService");
 
+    [Fact]
+    public async Task Serves_the_viewer_page()
+    {
+        var res = await _f.Client.GetAsync("/logs");
+
+        Assert.Equal("text/html", res.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("/api/log-stream", await res.Content.ReadAsStringAsync());
+    }
+
     private static Func<Task<string>> Reader(HttpResponseMessage res)
     {
         var reader = new StreamReader(res.Content.ReadAsStream());
@@ -618,5 +627,6 @@ public class LogStreamDisabledTests : IAsyncLifetime
     {
         var res = await _f.Client.GetAsync("/api/log-stream");
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _f.Client.GetAsync("/logs")).StatusCode);
     }
 }

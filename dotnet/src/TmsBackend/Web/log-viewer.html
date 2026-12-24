@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>TMS Log</title>
+<style>
+  body { margin: 0; font: 13px/1.5 Consolas, monospace; background: #111; color: #ddd; }
+  header { position: sticky; top: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px; background: #222; }
+  input, select, button { font: inherit; }
+  #server { width: 220px; }
+  #log div { padding: 0 8px; white-space: pre-wrap; border-bottom: 1px solid #222; }
+  .warning { color: #ffcc66; }
+  .error, .critical { color: #ff7777; }
+</style>
+</head>
+<body>
+<header>
+  <label>Server <input id="server" value="http://localhost:8080"></label>
+  <label>Level <select id="level">
+    <option value="info">info</option>
+    <option value="warning">warning</option>
+    <option value="error">error</option>
+  </select></label>
+  <button id="connect">เชื่อมต่อ</button>
+  <button id="clear">ล้างหน้าจอ</button>
+  <span id="status">ยังไม่เชื่อมต่อ</span>
+</header>
+<div id="log"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const MAX_LINES = 2000;
+  let source;
+
+  // เช่น ?server=http://192.168.1.50:8080
+  // เสิร์ฟจาก server (/logs) ใช้ที่อยู่ของ server นั้นเลย; เปิดเป็นไฟล์ใช้ ?server=
+  const fromUrl = new URLSearchParams(location.search).get('server')
+    || (location.protocol.startsWith('http') ? location.origin : null);
+  if (fromUrl) $('server').value = fromUrl;
+
+  function connect() {
+    if (source) source.close();
+    $('log').textContent = '';
+    $('status').textContent = 'กำลังเชื่อมต่อ...';
+    const base = $('server').value.trim().replace(/\/+$/, '');
+    source = new EventSource(`${base}/api/log-stream?level=${$('level').value}&history=500`);
+    source.onopen = () => { $('status').textContent = 'เชื่อมต่อแล้ว'; };
+    source.onerror = () => { $('status').textContent = 'หลุดการเชื่อมต่อ (ตรวจ server / LOG_STREAM_ENABLED)'; };
+    source.onmessage = (ev) => {
+      const e = JSON.parse(ev.data);
+      if (e.type !== 'log') return;
+      const line = document.createElement('div');
+      line.className = e.level;
+      line.textContent = `${e.time} [${e.level}] ${e.category}: ${e.message}` + (e.exception ? `\n${e.exception}` : '');
+      $('log').prepend(line);                 // ใหม่สุดอยู่บน
+      while ($('log').childElementCount > MAX_LINES) $('log').lastElementChild.remove();
+    };
+  }
+
+  $('connect').onclick = connect;
+  $('level').onchange = connect;
+  $('clear').onclick = () => { $('log').textContent = ''; };
+  connect();
+</script>
+</body>
+</html>

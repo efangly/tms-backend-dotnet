@@ -61,7 +61,23 @@ public static class ApiEndpoints
         // Not in the Go build: live application log for the frontend.
         // Registered only when LOG_STREAM_ENABLED is on; otherwise the route is a 404.
         if (app.ServiceProvider.GetService<LogStreamProvider>() != null)
+        {
             api.MapGet("/log-stream", LogStream.HandleAsync);
+            // Viewer page for the stream, newest line on top.
+            app.MapGet("/logs", LogViewerPage);
+        }
+    }
+
+    private static readonly byte[] LogViewerHtml = ReadLogViewer();
+
+    private static IResult LogViewerPage() => Results.Bytes(LogViewerHtml, "text/html; charset=utf-8");
+
+    private static byte[] ReadLogViewer()
+    {
+        using var stream = typeof(ApiEndpoints).Assembly.GetManifestResourceStream("Web.log-viewer.html")!;
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
     }
 
     // ── Health ───────────────────────────────────────────────────────────────

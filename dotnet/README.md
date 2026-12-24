@@ -189,6 +189,7 @@ tms-backend.exe rebuild-manifest [--dry-run] [--force]  # สร้าง archiv
 | Windows Event Log (Application, source `TMSBackend`) | Warning ขึ้นไป — เฉพาะตอนรันเป็น service |
 | `%TEMP%\tms-backend-startup.log` และ `startup_debug.log` | ขั้นตอนตอนเริ่มโปรแกรม (จำกัด 200KB) ใช้ดูว่าทำไม service ไม่ขึ้น |
 | SSE `GET /api/log-stream` | Information ขึ้นไป แบบสด ทั้งโหมด console และ service — เก็บ 500 บรรทัดล่าสุดไว้ในหน่วยความจำ |
+| หน้าเว็บ `GET /logs` | ดู log สดใน browser บรรทัดใหม่สุดอยู่บน (ปิดพร้อม `LOG_STREAM_ENABLED=false`) |
 
 ### Log ผ่าน SSE (`/api/log-stream`)
 

@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Reports\Assets\*" LogicalName="Reports.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web\log-viewer.html" LogicalName="Web.log-viewer.html" />
   </ItemGroup>
 
 </Project>
