@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <AssemblyName>tms-backend</AssemblyName>
+    <RootNamespace>TmsBackend</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Keep InformationalVersion exactly as passed in (no "+<commit sha>" suffix) -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Release builds pass -p:Version=<git describe>; local builds report "dev" like the Go binary. -->
+  <PropertyGroup Condition="'$(Version)' == ''">
+    <Version>0.0.0</Version>
+    <InformationalVersion>dev</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TmsBackend.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.13" />
+    <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <!-- 6.2.4 is the last MIT release: 6.5+ is AGPL or commercial. Do not upgrade without a licence. -->
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <!-- Above PDFsharp's transitive 8.0.1, which has known advisories. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Reports\Assets\*" LogicalName="Reports.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

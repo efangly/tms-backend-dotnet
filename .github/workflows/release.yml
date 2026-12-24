@@ -1,0 +1,58 @@
+# Builds the .NET service and its installer and publishes a GitHub Release when
+# a v3 tag is pushed:
+#
+#   git tag v3.0.0 && git push origin v3.0.0
+#
+# Every release starts as a PRE-RELEASE that only machines with
+# UPDATE_PRERELEASE=true install. After the pilot passes, promote the same
+# binary to the fleet (never as "latest": Go v2 machines read "latest"):
+#
+#   gh release edit v3.0.0 --prerelease=false --latest=false
+#
+# The asset names differ from the Go build's so Go machines cannot install them.
+name: release
+
+on:
+  push:
+    tags: ["v3.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      # build.ps1 runs the unit tests first.
+      - name: Build
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') { throw "tag must be vX.Y.Z" }
+          ./dotnet/build.ps1 -Version $env:GITHUB_REF_NAME.Substring(1)
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item dotnet/publish/tms-backend.exe release/tms-backend-service.exe
+          Copy-Item dotnet/dist/tms-backend-setup-*.exe release/
+          $hash = (Get-FileHash release/tms-backend-service.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content release/checksums-v3.txt "$hash  tms-backend-service.exe" -Encoding ascii
+          Get-Content release/checksums-v3.txt
+
+      - name: Publish pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem release).FullName `
+            --generate-notes --title $env:GITHUB_REF_NAME --prerelease --latest=false
