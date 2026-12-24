@@ -51,7 +51,7 @@ public sealed record AppOptions
 
     // Auto update from GitHub Releases
     public bool UpdateEnabled { get; init; } = true;
-    public string UpdateRepo { get; init; } = "efangly/tms-client-backend";
+    public string UpdateRepo { get; init; } = "efangly/tms-backend-dotnet";
     /// <summary>Overrides the release list URL (testing).</summary>
     public string UpdateApiUrl { get; init; } = "";
     public TimeSpan UpdateCheckInterval { get; init; } = TimeSpan.FromHours(6);
